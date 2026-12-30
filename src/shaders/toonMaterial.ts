@@ -61,9 +61,12 @@ export function createAnimeToonMaterial(params: AnimeToonOptions = {}): THREE.Me
   return mat;
 }
 
-function createInvertedHullOutlineMaterial(thickness: number, colorHex: string): THREE.MeshBasicMaterial {
-  const mat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(colorHex),
+function createInvertedHullOutlineMaterial(thickness: number, colorHex: string): THREE.MeshLambertMaterial {
+  // MeshLambertMaterial always declares objectNormal & supports SkinnedMesh bone deformation cleanly
+  const mat = new THREE.MeshLambertMaterial({
+    color: new THREE.Color('#000000'),
+    emissive: new THREE.Color(colorHex),
+    emissiveIntensity: 1.0,
     side: THREE.BackSide,
   });
   mat.onBeforeCompile = (shader) => {
@@ -80,7 +83,7 @@ function createInvertedHullOutlineMaterial(thickness: number, colorHex: string):
          transformed += normalize(objectNormal) * uOutlineWidth;`,
       );
   };
-  mat.customProgramCacheKey = () => `anime-outline-${thickness.toFixed(4)}-${colorHex}`;
+  mat.customProgramCacheKey = () => `anime-outline-lambert-${thickness.toFixed(4)}-${colorHex}`;
   return mat;
 }
 

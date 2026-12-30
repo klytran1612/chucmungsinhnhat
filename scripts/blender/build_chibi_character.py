@@ -51,108 +51,107 @@ def paint_anime_face_image(name="ChibiFaceTex", size=1024):
 
     # Soft rosy cheek blushes
     for side in (-1.0, 1.0):
-        cx = 0.5 + side * 0.205
-        cy = 0.415
-        blush = gaussian_ellipse(cx, cy, 0.072, 0.036)
-        blend_layer(blush, (1.0, 0.56, 0.63), 0.52)
+        cx = 0.5 + side * 0.255
+        cy = 0.385
+        blush = gaussian_ellipse(cx, cy, 0.088, 0.044)
+        blend_layer(blush, (1.0, 0.52, 0.60), 0.58)
         # Cute subtle anime blush highlight slashes
         for k in (-1, 0, 1):
-            sx = cx + k * 0.018
+            sx = cx + k * 0.022
             sy = cy + 0.002
             du = (u - sx) * math.cos(0.45) - (v - sy) * math.sin(0.45)
             dv = (u - sx) * math.sin(0.45) + (v - sy) * math.cos(0.45)
-            slash = np.clip(1.0 - np.sqrt((du / 0.0045) ** 2 + (dv / 0.013) ** 2), 0.0, 1.0)
-            blend_layer(slash, (1.0, 0.86, 0.88), 0.35)
+            slash = np.clip(1.0 - np.sqrt((du / 0.0055) ** 2 + (dv / 0.015) ** 2), 0.0, 1.0)
+            blend_layer(slash, (1.0, 0.88, 0.90), 0.38)
 
-    # Big glossy chibi anime eyes
+    # Big glossy sparkling chibi anime eyes (wide-set, expressive & bright like reference image!)
     for side in (-1.0, 1.0):
-        ex = 0.5 + side * 0.145
+        ex = 0.5 + side * 0.195
         ey = 0.515
 
         # Crisp white sclera oval
-        sclera = soft_ellipse(ex, ey, 0.088, 0.098, edge=0.004)
-        blend_layer(sclera, (0.995, 0.992, 0.996), 1.0)
+        sclera = soft_ellipse(ex, ey, 0.116, 0.132, edge=0.005)
+        blend_layer(sclera, (0.996, 0.994, 0.998), 1.0)
 
         # Subtle cool top sclera shadow beneath upper lash
-        sclera_shadow = sclera * np.clip((v - (ey + 0.025)) / 0.05, 0.0, 1.0)
-        blend_layer(sclera_shadow, (0.85, 0.83, 0.90), 0.42)
+        sclera_shadow = sclera * np.clip((v - (ey + 0.032)) / 0.06, 0.0, 1.0)
+        blend_layer(sclera_shadow, (0.85, 0.83, 0.91), 0.44)
 
-        # Large glossy dark espresso-amber anime iris
-        ix = ex - side * 0.006
-        iy = ey - 0.004
-        iris = soft_ellipse(ix, iy, 0.068, 0.084, edge=0.0035) * sclera
-        # Vertical color gradient inside iris (deep dark brown top -> warm honey amber bottom)
-        grad_t = np.clip((v - (iy - 0.08)) / 0.16, 0.0, 1.0)
-        iris_r = 0.62 * (1.0 - grad_t) + 0.18 * grad_t
-        iris_g = 0.34 * (1.0 - grad_t) + 0.09 * grad_t
-        iris_b = 0.21 * (1.0 - grad_t) + 0.08 * grad_t
+        # Large glossy dark chestnut-amber anime iris
+        ix = ex - side * 0.008
+        iy = ey - 0.005
+        iris = soft_ellipse(ix, iy, 0.092, 0.114, edge=0.004) * sclera
+        grad_t = np.clip((v - (iy - 0.11)) / 0.22, 0.0, 1.0)
+        iris_r = 0.68 * (1.0 - grad_t) + 0.19 * grad_t
+        iris_g = 0.38 * (1.0 - grad_t) + 0.10 * grad_t
+        iris_b = 0.22 * (1.0 - grad_t) + 0.08 * grad_t
         for ch, col in enumerate((iris_r, iris_g, iris_b)):
             img[:, :, ch] = img[:, :, ch] * (1.0 - iris) + col * iris
 
         # Warm glowing golden-honey lower crescent inside iris
-        crescent = soft_ellipse(ix, iy - 0.036, 0.044, 0.028, edge=0.008) * iris
-        blend_layer(crescent, (0.95, 0.64, 0.38), 0.78)
+        crescent = soft_ellipse(ix, iy - 0.048, 0.060, 0.038, edge=0.01) * iris
+        blend_layer(crescent, (0.98, 0.68, 0.40), 0.84)
 
         # Deep glossy pupil
-        pupil = soft_ellipse(ix, iy + 0.004, 0.028, 0.036, edge=0.004) * iris
-        blend_layer(pupil, (0.10, 0.05, 0.06), 0.94)
+        pupil = soft_ellipse(ix, iy + 0.005, 0.038, 0.048, edge=0.005) * iris
+        blend_layer(pupil, (0.10, 0.05, 0.06), 0.95)
 
         # Upper iris dark ring rim
-        iris_outer = soft_ellipse(ix, iy, 0.071, 0.087, edge=0.003) - soft_ellipse(ix, iy, 0.063, 0.079, edge=0.003)
-        blend_layer(np.clip(iris_outer, 0.0, 1.0) * sclera, (0.16, 0.08, 0.08), 0.85)
+        iris_outer = soft_ellipse(ix, iy, 0.096, 0.118, edge=0.004) - soft_ellipse(ix, iy, 0.086, 0.108, edge=0.004)
+        blend_layer(np.clip(iris_outer, 0.0, 1.0) * sclera, (0.16, 0.08, 0.08), 0.88)
 
-        # Sparkling dual anime catchlights!
-        cl1 = soft_ellipse(ix - 0.024, iy + 0.034, 0.021, 0.025, edge=0.0025)
-        blend_layer(cl1, (1.0, 1.0, 1.0), 0.98)
-        cl2 = soft_ellipse(ix + 0.024, iy - 0.028, 0.011, 0.012, edge=0.002)
-        blend_layer(cl2, (1.0, 0.99, 0.96), 0.92)
-        cl3 = soft_ellipse(ix + 0.016, iy + 0.042, 0.007, 0.007, edge=0.002)
-        blend_layer(cl3, (1.0, 1.0, 1.0), 0.82)
+        # Big sparkling dual anime catchlights!
+        cl1 = soft_ellipse(ix - 0.032, iy + 0.046, 0.030, 0.035, edge=0.003)
+        blend_layer(cl1, (1.0, 1.0, 1.0), 0.99)
+        cl2 = soft_ellipse(ix + 0.032, iy - 0.038, 0.016, 0.017, edge=0.0025)
+        blend_layer(cl2, (1.0, 0.99, 0.96), 0.95)
+        cl3 = soft_ellipse(ix + 0.022, iy + 0.056, 0.010, 0.010, edge=0.002)
+        blend_layer(cl3, (1.0, 1.0, 1.0), 0.86)
 
-        # Thick curved upper anime eyelash arch
-        dx_e = (u - ex) / 0.102
-        arch_y = ey + 0.095 - 0.068 * (dx_e ** 2)
+        # Thick lush curved upper anime eyelash arch
+        dx_e = (u - ex) / 0.132
+        arch_y = ey + 0.128 - 0.088 * (dx_e ** 2)
         in_x = np.clip(1.0 - np.abs(dx_e), 0.0, 1.0)
-        lash_thick = 0.0165 * (0.45 + 0.55 * in_x)
+        lash_thick = 0.022 * (0.45 + 0.55 * in_x)
         lash = np.clip(1.0 - np.abs(v - arch_y) / (lash_thick + 1e-5), 0.0, 1.0) * np.clip(in_x * 6.0, 0.0, 1.0)
-        blend_layer(lash, (0.16, 0.09, 0.09), 0.98)
+        blend_layer(lash, (0.15, 0.08, 0.08), 0.98)
 
         # Subtle delicate lower lash accent
-        low_y = ey - 0.098 + 0.032 * (dx_e ** 2)
-        low_lash = np.clip(1.0 - np.abs(v - low_y) / 0.0045, 0.0, 1.0) * np.clip((0.75 - np.abs(dx_e)) * 5.0, 0.0, 1.0)
+        low_y = ey - 0.130 + 0.040 * (dx_e ** 2)
+        low_lash = np.clip(1.0 - np.abs(v - low_y) / 0.0055, 0.0, 1.0) * np.clip((0.78 - np.abs(dx_e)) * 5.0, 0.0, 1.0)
         blend_layer(low_lash, (0.35, 0.21, 0.19), 0.55)
 
         # Soft expressive curved eyebrows cleanly above eyes
         bx = ex + side * 0.004
-        by = ey + 0.148
-        dx_b = (u - bx) / 0.072
-        brow_y = by + 0.016 - 0.022 * (dx_b ** 2)
+        by = ey + 0.185
+        dx_b = (u - bx) / 0.086
+        brow_y = by + 0.018 - 0.024 * (dx_b ** 2)
         brow_in = np.clip((1.0 - np.abs(dx_b)) * 5.0, 0.0, 1.0)
-        brow = np.clip(1.0 - np.abs(v - brow_y) / 0.0068, 0.0, 1.0) * brow_in
+        brow = np.clip(1.0 - np.abs(v - brow_y) / 0.0085, 0.0, 1.0) * brow_in
         blend_layer(brow, (0.24, 0.14, 0.13), 0.92)
 
     # Tiny cute chibi nose dot
-    nose = soft_ellipse(0.5, 0.432, 0.008, 0.006, edge=0.004)
-    blend_layer(nose, (0.86, 0.64, 0.56), 0.62)
+    nose = soft_ellipse(0.5, 0.405, 0.009, 0.007, edge=0.004)
+    blend_layer(nose, (0.86, 0.64, 0.56), 0.60)
 
     # Joyful open anime chibi smile ("D" mouth shape)
-    mx, my = 0.5, 0.355
-    mw, mh = 0.068, 0.052
+    mx, my = 0.5, 0.312
+    mw, mh = 0.086, 0.066
     dx_m = (u - mx) / mw
-    top_lip_y = my + 0.012 - 0.014 * (dx_m ** 2)
+    top_lip_y = my + 0.014 - 0.016 * (dx_m ** 2)
     bot_lip_y = my - mh * np.sqrt(np.clip(1.0 - dx_m ** 2, 0.0, 1.0)) + 0.006
     in_mouth_x = (np.abs(dx_m) < 0.98).astype(np.float32)
-    mouth_interior = in_mouth_x * np.clip((top_lip_y - v) / 0.004, 0.0, 1.0) * np.clip((v - bot_lip_y) / 0.004, 0.0, 1.0)
-    blend_layer(mouth_interior, (0.84, 0.34, 0.42), 0.96)
+    mouth_interior = in_mouth_x * np.clip((top_lip_y - v) / 0.005, 0.0, 1.0) * np.clip((v - bot_lip_y) / 0.005, 0.0, 1.0)
+    blend_layer(mouth_interior, (0.86, 0.34, 0.44), 0.96)
 
     # Cute pink tongue highlight inside lower mouth
-    tongue = soft_ellipse(mx, my - 0.036, 0.044, 0.024, edge=0.004) * mouth_interior
-    blend_layer(tongue, (0.99, 0.60, 0.66), 0.92)
+    tongue = soft_ellipse(mx, my - 0.044, 0.056, 0.030, edge=0.005) * mouth_interior
+    blend_layer(tongue, (0.99, 0.62, 0.68), 0.94)
 
     # Crisp smile outline
-    top_outline = np.clip(1.0 - np.abs(v - top_lip_y) / 0.0052, 0.0, 1.0) * np.clip((1.03 - np.abs(dx_m)) * 6.0, 0.0, 1.0)
-    bot_outline = np.clip(1.0 - np.abs(v - bot_lip_y) / 0.0042, 0.0, 1.0) * np.clip((0.98 - np.abs(dx_m)) * 6.0, 0.0, 1.0)
-    blend_layer(np.maximum(top_outline, bot_outline), (0.36, 0.16, 0.16), 0.94)
+    top_outline = np.clip(1.0 - np.abs(v - top_lip_y) / 0.0065, 0.0, 1.0) * np.clip((1.03 - np.abs(dx_m)) * 6.0, 0.0, 1.0)
+    bot_outline = np.clip(1.0 - np.abs(v - bot_lip_y) / 0.0055, 0.0, 1.0) * np.clip((0.98 - np.abs(dx_m)) * 6.0, 0.0, 1.0)
+    blend_layer(np.maximum(top_outline, bot_outline), (0.36, 0.16, 0.16), 0.95)
 
     bl_img = bpy.data.images.new(name=name, width=size, height=size, alpha=True)
     bl_img.pixels.foreach_set(img.ravel())
@@ -413,20 +412,20 @@ def build_chibi_character(output_path: str):
             v.co.z = max(v.co.z, head_z + 0.04)
     bind_object_to_bone(add_mesh_object("HairCrown", crown_bm, mat_hair), arm_obj, "Head")
 
-    # Wispy anime forehead bangs (lifted cleanly above eyes)
+    # Wispy anime forehead bangs (lifted higher so big sparkling eyes & brows shine clearly!)
     bang_specs = [
-        (-0.155, -0.175, 0.155, 0.088, 0.042, -0.18),
-        (-0.098, -0.212, 0.145, 0.085, 0.044, -0.08),
-        (-0.040, -0.228, 0.135, 0.075, 0.040, -0.03),
-        (0.018, -0.230, 0.130, 0.072, 0.040, 0.03),
-        (0.078, -0.218, 0.145, 0.085, 0.044, 0.09),
-        (0.145, -0.182, 0.155, 0.088, 0.042, 0.18),
+        (-0.160, -0.178, 0.135, 0.088, 0.042, -0.18),
+        (-0.100, -0.214, 0.120, 0.082, 0.042, -0.08),
+        (-0.042, -0.230, 0.112, 0.072, 0.038, -0.03),
+        (0.020, -0.232, 0.108, 0.070, 0.038, 0.03),
+        (0.082, -0.218, 0.120, 0.082, 0.042, 0.09),
+        (0.150, -0.184, 0.135, 0.088, 0.042, 0.18),
     ]
     for idx, (bx, by, blen, bwid, bthk, brot) in enumerate(bang_specs):
         b_bm = create_hair_strand_bm(blen, bwid, bthk, bend_y=-0.038, bend_x=brot * 0.06, flare_y=-0.015, segs_l=8, segs_r=6)
         bmesh.ops.transform(
             b_bm,
-            matrix=Matrix.Translation(Vector((bx, by, head_z + 0.215))) @ Euler((0.18, 0.0, brot), "XYZ").to_matrix().to_4x4(),
+            matrix=Matrix.Translation(Vector((bx, by, head_z + 0.232))) @ Euler((0.20, 0.0, brot), "XYZ").to_matrix().to_4x4(),
             verts=b_bm.verts,
         )
         bind_object_to_bone(add_mesh_object(f"HairBang_{idx}", b_bm, mat_hair), arm_obj, "Head")

@@ -127,15 +127,15 @@ export function ColdSparkFountains({
                 float streak2 = sin(vUv.x * 42.0 - y * 14.0 + uTime * 31.0) * 0.5 + 0.5;
                 float sparks = mix(0.65, 1.18, streak1 * 0.6 + streak2 * 0.4);
 
-                // Tapered jet silhouette: narrow glowing base widening into shimmering shower
-                float radial = pow(max(0.0, 1.0 - cx), 1.75);
-                float vertical = smoothstep(0.0, 0.08, y) * pow(max(0.0, 1.0 - y), 0.72);
-                float alpha = radial * vertical * sparks * min(1.0, uIntensity) * 0.88;
+                // Tapered jet silhouette: bright radiant plume widening into glittering shower
+                float radial = pow(max(0.0, 1.0 - cx), 1.35);
+                float vertical = smoothstep(0.0, 0.06, y) * pow(max(0.0, 1.0 - y), 0.58);
+                float alpha = radial * vertical * sparks * min(1.0, uIntensity) * 0.96;
                 if (alpha < 0.02) discard;
 
-                // White-hot incandescent inner core + vivid saturated chromatic aura (pops against bright sky!)
-                float core = smoothstep(0.45, 0.0, cx) * (1.0 - y * 0.45);
-                vec3 col = mix(uColor * 1.15, vec3(1.0, 0.99, 0.96), core * 0.82);
+                // White-hot incandescent inner core + hyper-vivid chromatic halo (mirrors reference image #2!)
+                float core = smoothstep(0.52, 0.0, cx) * (1.0 - y * 0.35);
+                vec3 col = mix(uColor * 1.2, vec3(1.0, 0.99, 0.96), core * 0.86);
 
                 gl_FragColor = vec4(col, alpha);
               }

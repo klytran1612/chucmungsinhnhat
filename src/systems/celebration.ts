@@ -31,29 +31,29 @@ const SMOKE_START_TIME = 0.14;
 const SMOKE_END_TIME = 1.58;
 const SHOW_END_TIME = 14.5;
 
-// 18 choreographed multi-pattern realistic shells spanning all 5 patterns over ~14 seconds
+// 18 choreographed multi-pattern realistic shells framed cleanly in the coastal sky right above the arch
 export const FIREWORK_SCHEDULE: readonly FireworkCue[] = [
   // Opening bright welcome bursts
-  { id: 1, time: 0.72, x: -4.8, z: -21, burstY: 11.5, pattern: 'chrysanthemum', primaryColor: '#ff5ea8', secondaryColor: '#fff0a8', scale: 1.05 },
-  { id: 2, time: 1.15, x: 5.2, z: -22, burstY: 12.2, pattern: 'peony', primaryColor: '#4be3ff', secondaryColor: '#ffe066', scale: 1.0 },
-  { id: 3, time: 1.85, x: 0.0, z: -24, burstY: 14.0, pattern: 'heart', primaryColor: '#ff4d8d', secondaryColor: '#ffd4e5', scale: 1.18 },
+  { id: 1, time: 0.72, x: -3.6, z: -17, burstY: 6.4, pattern: 'chrysanthemum', primaryColor: '#ff2e88', secondaryColor: '#ffe966', scale: 1.05 },
+  { id: 2, time: 1.15, x: 3.9, z: -18, burstY: 6.9, pattern: 'peony', primaryColor: '#00c8ff', secondaryColor: '#ffdf4d', scale: 1.0 },
+  { id: 3, time: 1.85, x: 0.0, z: -19, burstY: 7.8, pattern: 'heart', primaryColor: '#ff2b78', secondaryColor: '#ffcce0', scale: 1.15 },
   // Rhythmic multi-color mid-section
-  { id: 4, time: 2.75, x: -8.2, z: -23, burstY: 12.5, pattern: 'willow', primaryColor: '#ffd966', secondaryColor: '#fff7cc', scale: 1.1 },
-  { id: 5, time: 3.3, x: 7.8, z: -24, burstY: 13.0, pattern: 'chrysanthemum', primaryColor: '#b76cff', secondaryColor: '#66f2ff', scale: 1.05 },
-  { id: 6, time: 4.15, x: -2.4, z: -25, burstY: 14.8, pattern: 'peony', primaryColor: '#ff784f', secondaryColor: '#ffea70', scale: 1.1 },
-  { id: 7, time: 4.85, x: 3.6, z: -23, burstY: 11.8, pattern: 'crackle', primaryColor: '#52f29c', secondaryColor: '#fff4a8', scale: 1.0 },
-  { id: 8, time: 5.7, x: -6.5, z: -26, burstY: 15.2, pattern: 'willow', primaryColor: '#ffcf56', secondaryColor: '#ffe8a3', scale: 1.15 },
-  { id: 9, time: 6.3, x: 6.4, z: -26, burstY: 15.0, pattern: 'heart', primaryColor: '#ff66b2', secondaryColor: '#ffffff', scale: 1.15 },
-  { id: 10, time: 7.25, x: 0.4, z: -24, burstY: 13.6, pattern: 'chrysanthemum', primaryColor: '#48dcff', secondaryColor: '#c978ff', scale: 1.15 },
-  { id: 11, time: 8.1, x: -9.0, z: -25, burstY: 13.2, pattern: 'peony', primaryColor: '#ff5277', secondaryColor: '#ffd86b', scale: 1.05 },
-  { id: 12, time: 8.65, x: 9.2, z: -25, burstY: 13.4, pattern: 'peony', primaryColor: '#61f2a2', secondaryColor: '#4de6ff', scale: 1.05 },
-  { id: 13, time: 9.5, x: -3.2, z: -27, burstY: 16.0, pattern: 'crackle', primaryColor: '#ffb347', secondaryColor: '#fff0b3', scale: 1.15 },
-  { id: 14, time: 10.15, x: 3.4, z: -27, burstY: 16.2, pattern: 'willow', primaryColor: '#ffe073', secondaryColor: '#ffffff', scale: 1.2 },
+  { id: 4, time: 2.75, x: -6.2, z: -19, burstY: 7.2, pattern: 'willow', primaryColor: '#ffb700', secondaryColor: '#fff5b8', scale: 1.08 },
+  { id: 5, time: 3.3, x: 6.0, z: -19, burstY: 7.5, pattern: 'chrysanthemum', primaryColor: '#9d3cff', secondaryColor: '#2eeeff', scale: 1.05 },
+  { id: 6, time: 4.15, x: -2.0, z: -20, burstY: 8.4, pattern: 'peony', primaryColor: '#ff5722', secondaryColor: '#ffe64d', scale: 1.08 },
+  { id: 7, time: 4.85, x: 2.8, z: -18, burstY: 6.8, pattern: 'crackle', primaryColor: '#12e87a', secondaryColor: '#fff280', scale: 1.0 },
+  { id: 8, time: 5.7, x: -5.2, z: -20, burstY: 8.6, pattern: 'willow', primaryColor: '#ffbb1c', secondaryColor: '#ffe899', scale: 1.12 },
+  { id: 9, time: 6.3, x: 5.2, z: -20, burstY: 8.4, pattern: 'heart', primaryColor: '#ff3b9a', secondaryColor: '#ffffff', scale: 1.12 },
+  { id: 10, time: 7.25, x: 0.3, z: -19, burstY: 7.6, pattern: 'chrysanthemum', primaryColor: '#00cfff', secondaryColor: '#b955ff', scale: 1.12 },
+  { id: 11, time: 8.1, x: -6.8, z: -20, burstY: 7.4, pattern: 'peony', primaryColor: '#ff3366', secondaryColor: '#ffd447', scale: 1.05 },
+  { id: 12, time: 8.65, x: 6.8, z: -20, burstY: 7.6, pattern: 'peony', primaryColor: '#1ce888', secondaryColor: '#29dbff', scale: 1.05 },
+  { id: 13, time: 9.5, x: -2.6, z: -21, burstY: 9.0, pattern: 'crackle', primaryColor: '#ff9500', secondaryColor: '#fff0a6', scale: 1.1 },
+  { id: 14, time: 10.15, x: 2.8, z: -21, burstY: 9.2, pattern: 'willow', primaryColor: '#ffd029', secondaryColor: '#ffffff', scale: 1.15 },
   // Synchronized Grand Finale salvo (11.1 - 12.3s)
-  { id: 15, time: 11.1, x: -7.5, z: -24, burstY: 14.5, pattern: 'chrysanthemum', primaryColor: '#c966ff', secondaryColor: '#ff85c8', scale: 1.15 },
-  { id: 16, time: 11.35, x: 7.5, z: -24, burstY: 14.5, pattern: 'chrysanthemum', primaryColor: '#4be3ff', secondaryColor: '#ffe36e', scale: 1.15 },
-  { id: 17, time: 11.75, x: 0.0, z: -26, burstY: 17.2, pattern: 'heart', primaryColor: '#ff4785', secondaryColor: '#ffe5f0', scale: 1.35 },
-  { id: 18, time: 12.25, x: 0.0, z: -28, burstY: 18.0, pattern: 'crackle', primaryColor: '#ffd859', secondaryColor: '#ffffff', scale: 1.32 },
+  { id: 15, time: 11.1, x: -5.8, z: -19, burstY: 8.2, pattern: 'chrysanthemum', primaryColor: '#b53bff', secondaryColor: '#ff66b8', scale: 1.12 },
+  { id: 16, time: 11.35, x: 5.8, z: -19, burstY: 8.2, pattern: 'chrysanthemum', primaryColor: '#00d2ff', secondaryColor: '#ffe047', scale: 1.12 },
+  { id: 17, time: 11.75, x: 0.0, z: -20, burstY: 9.5, pattern: 'heart', primaryColor: '#ff2474', secondaryColor: '#ffe5f0', scale: 1.28 },
+  { id: 18, time: 12.25, x: 0.0, z: -21, burstY: 10.0, pattern: 'crackle', primaryColor: '#ffc81c', secondaryColor: '#ffffff', scale: 1.25 },
 ];
 
 // Wave ignition order from center arch outward to plaza edges

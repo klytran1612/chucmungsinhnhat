@@ -42,9 +42,9 @@ export function computeAspectCameraDefaults(aspect: number): AspectCameraDefault
 
   return {
     fov: lerp(56, 46),
-    dist: lerp(7.6, 5.2),
+    dist: lerp(8.15, 5.2),
     pitch: lerp(0.22, 0.24),
-    targetOffsetY: lerp(1.12, 1.04),
+    targetOffsetY: lerp(1.14, 1.04),
     targetOffsetZ: lerp(-0.35, 0.0),
   };
 }

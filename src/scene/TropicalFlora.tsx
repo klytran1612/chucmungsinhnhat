@@ -158,6 +158,7 @@ export function TropicalFlora() {
     return m;
   }, []);
 
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
   const frondRef = useRef<THREE.InstancedMesh>(null);
   const coconutRef = useRef<THREE.InstancedMesh>(null);
   const bushRef = useRef<THREE.InstancedMesh>(null);
@@ -172,6 +173,7 @@ export function TropicalFlora() {
       return seed / 4294967296;
     };
 
+    const trunks: THREE.Matrix4[] = [];
     const fronds: THREE.Matrix4[] = [];
     const coconuts: THREE.Matrix4[] = [];
     const dummy = new THREE.Object3D();
@@ -179,8 +181,14 @@ export function TropicalFlora() {
     WORLD_LAYOUT.palmPositions.forEach(([px, pz, lean], idx) => {
       const py = getGroundHeight(px, pz) - 0.1;
       const scale = 0.92 + (idx % 3) * 0.11;
-      // Crown tip matches createPalmTrunkGeometry top at (0.65 * sin(0.65*pi) ~= 0.58, 5.6, 0) rotated inward
       const dirToCenter = Math.atan2(-px, -pz);
+      dummy.position.set(px, py, pz);
+      dummy.rotation.set(0, -dirToCenter, 0);
+      dummy.scale.setScalar(scale);
+      dummy.updateMatrix();
+      trunks.push(dummy.matrix.clone());
+
+      // Crown tip matches createPalmTrunkGeometry top at (0.65 * sin(0.65*pi) ~= 0.58, 5.6, 0) rotated inward
       const crownLocalX = Math.sin(Math.PI * 0.65) * 0.65 * scale;
       const crownX = px + Math.cos(-dirToCenter) * crownLocalX;
       const crownZ = pz + Math.sin(-dirToCenter) * crownLocalX;
@@ -259,16 +267,16 @@ export function TropicalFlora() {
           col: bushPalette[(rand() * bushPalette.length) | 0],
         });
 
-        // Feathery pink pampas grass plumes (2-3 per cluster)
+        // Soft feathery rounded pink pampas plumes (2-3 per cluster)
         const pCount = 2 + (i % 2);
         for (let p = 0; p < pCount; p++) {
           const px = x + (rand() - 0.5) * 0.55;
           const pz = z + (rand() - 0.5) * 0.55;
           const py = getGroundHeight(px, pz);
-          const ph = 0.72 + rand() * 0.55;
-          dummy.position.set(px, py + ph * 0.62, pz);
-          dummy.rotation.set((rand() - 0.5) * 0.38, rand() * Math.PI * 2, (rand() - 0.5) * 0.38);
-          dummy.scale.set(0.11 + rand() * 0.04, ph, 0.11 + rand() * 0.04);
+          const ph = 0.45 + rand() * 0.32;
+          dummy.position.set(px, py + ph * 0.92, pz);
+          dummy.rotation.set((rand() - 0.5) * 0.32, rand() * Math.PI * 2, (rand() - 0.5) * 0.32);
+          dummy.scale.set(0.14 + rand() * 0.04, ph, 0.14 + rand() * 0.04);
           dummy.updateMatrix();
           pampas.push({
             mat: dummy.matrix.clone(),
@@ -294,10 +302,14 @@ export function TropicalFlora() {
       }
     }
 
-    return { fronds, coconuts, bushes, pampas, flowers };
+    return { trunks, fronds, coconuts, bushes, pampas, flowers };
   }, []);
 
   useEffect(() => {
+    if (trunkRef.current) {
+      floraData.trunks.forEach((m, i) => trunkRef.current!.setMatrixAt(i, m));
+      trunkRef.current.instanceMatrix.needsUpdate = true;
+    }
     if (frondRef.current) {
       floraData.fronds.forEach((m, i) => frondRef.current!.setMatrixAt(i, m));
       frondRef.current.instanceMatrix.needsUpdate = true;
@@ -352,24 +364,13 @@ export function TropicalFlora() {
 
   return (
     <group name="TropicalFlora">
-      {/* 8 Curved Palm Trunks */}
-      {WORLD_LAYOUT.palmPositions.map(([px, pz], idx) => {
-        const py = getGroundHeight(px, pz) - 0.1;
-        const scale = 0.92 + (idx % 3) * 0.11;
-        const dirToCenter = Math.atan2(-px, -pz);
-        return (
-          <mesh
-            key={idx}
-            geometry={trunkGeo}
-            material={trunkMat}
-            position={[px, py, pz]}
-            rotation={[0, -dirToCenter, 0]}
-            scale={scale}
-            castShadow
-            receiveShadow
-          />
-        );
-      })}
+      {/* All 8 Curved Palm Trunks batched in 1 single InstancedMesh draw call */}
+      <instancedMesh
+        ref={trunkRef}
+        args={[trunkGeo, trunkMat, floraData.trunks.length]}
+        castShadow
+        receiveShadow
+      />
 
       {/* Instanced Swaying Palm Fronds */}
       <instancedMesh
@@ -392,9 +393,9 @@ export function TropicalFlora() {
         <dodecahedronGeometry args={[0.68, 1]} />
       </instancedMesh>
 
-      {/* Instanced Pink Pampas Plumes */}
+      {/* Instanced Soft Fluffy Pink Pampas Plumes */}
       <instancedMesh ref={pampasRef} args={[undefined, pampasMat, floraData.pampas.length]}>
-        <coneGeometry args={[1, 1.45, 7]} />
+        <capsuleGeometry args={[0.62, 1.35, 6, 10]} />
       </instancedMesh>
 
       {/* Instanced Hibiscus Blossoms */}

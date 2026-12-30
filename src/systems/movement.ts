@@ -151,6 +151,10 @@ export function stepPlayerMotion(
     const desiredYaw = Math.atan2(toCakeX, toCakeZ);
     const diff = shortestAngleDiff(state.yaw, desiredYaw);
     state.yaw += diff * (1 - Math.exp(-safeDt * 10));
+  } else if (celebrationPhase === 'celebrating') {
+    // Turn cheerfully back toward the viewer (+Z) while clasping hands in joy (matches reference image #2!)
+    const diff = shortestAngleDiff(state.yaw, 0);
+    state.yaw += diff * (1 - Math.exp(-safeDt * 7.5));
   }
   state.bankRoll += (targetBank - state.bankRoll) * (1 - Math.exp(-safeDt * 12));
 

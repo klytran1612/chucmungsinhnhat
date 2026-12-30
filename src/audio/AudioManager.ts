@@ -188,8 +188,9 @@ export class AudioManager {
     const duration = 1400;
     const step = (now: number) => {
       if (this.disposed || !this.audioEl) return;
-      const t = Math.min(1, (now - startTs) / duration);
-      this.audioEl.volume = startVol + (TARGET_MUSIC_VOLUME - startVol) * t;
+      const t = Math.max(0, Math.min(1, (now - startTs) / duration));
+      const nextVol = startVol + (TARGET_MUSIC_VOLUME - startVol) * t;
+      this.audioEl.volume = Math.max(0, Math.min(1, nextVol));
       if (t < 1 && !this.audioEl.paused) {
         this.fadeRafId = requestAnimationFrame(step);
       }

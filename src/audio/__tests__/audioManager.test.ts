@@ -105,4 +105,31 @@ describe('AudioManager autoplay resilience, mute state & visibility lifecycle (R
     unsub();
     mgr.dispose();
   });
+
+  it('clamps volume safely in [0, 1] even when requestAnimationFrame timestamp precedes startTs', async () => {
+    const mockEl = createMockAudioElement(false);
+    let capturedCb: ((ts: number) => void) | null = null;
+    const rafSpy = vi
+      .spyOn(globalThis, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        capturedCb = cb;
+        return 1;
+      });
+    const perfSpy = vi.spyOn(performance, 'now').mockReturnValue(1000);
+
+    const mgr = new AudioManager('/happybirthdaymusic.mp3', {
+      createAudio: () => mockEl,
+      createAudioContext: () => null,
+    });
+    await mgr.init();
+
+    // Simulate rAF delivering a timestamp earlier than performance.now() (the exact Chrome race!)
+    expect(() => capturedCb?.(950)).not.toThrow();
+    expect(mockEl.volume).toBeGreaterThanOrEqual(0);
+    expect(mockEl.volume).toBeLessThanOrEqual(1);
+
+    mgr.dispose();
+    rafSpy.mockRestore();
+    perfSpy.mockRestore();
+  });
 });

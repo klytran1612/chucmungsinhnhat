@@ -99,7 +99,7 @@ export function FireworksShow({
           vColor = aColor;
           vAlpha = aAlpha;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = clamp(aSize * (420.0 / max(2.0, -mv.z)), 2.0, 52.0);
+          gl_PointSize = clamp(aSize * (680.0 / max(2.0, -mv.z)), 4.0, 68.0);
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -112,11 +112,11 @@ export function FireworksShow({
           float d = length(uv) * 2.0;
           if (d > 1.0) discard;
 
-          // Incandescent white-hot center + vivid saturated chromatic aura (crisp over bright blue sky!)
-          float core = smoothstep(0.46, 0.05, d);
-          float halo = pow(1.0 - d, 1.65);
-          vec3 col = mix(vColor * 1.15, vec3(1.0, 0.99, 0.96), core * 0.78);
-          float alpha = clamp((core * 0.95 + halo * 0.85) * vAlpha, 0.0, 1.0);
+          // Vivid saturated daytime firework bloom + blazing incandescent center core
+          float core = smoothstep(0.42, 0.04, d);
+          float ring = smoothstep(0.95, 0.25, d);
+          vec3 col = mix(vColor * 1.1, vec3(1.0, 0.99, 0.95), core * 0.72);
+          float alpha = clamp((core * 1.0 + ring * 0.92) * vAlpha, 0.0, 1.0);
 
           gl_FragColor = vec4(col, alpha);
         }

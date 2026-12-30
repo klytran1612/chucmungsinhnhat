@@ -228,6 +228,18 @@ export function PartyStage({ celebration, onCandleTipsReady }: PartyStageProps) 
       candleTipsRef.current = tips;
       onCandleTipsReady?.(tips);
     }
+    // Hide all 12 instanced flame slots initially so unused slots never appear at (0,0,0)!
+    if (flameOuterRef.current && flameInnerRef.current) {
+      _dummy.position.set(0, -30, 0);
+      _dummy.scale.setScalar(0.0001);
+      _dummy.updateMatrix();
+      for (let i = 0; i < 12; i++) {
+        flameOuterRef.current.setMatrixAt(i, _dummy.matrix);
+        flameInnerRef.current.setMatrixAt(i, _dummy.matrix);
+      }
+      flameOuterRef.current.instanceMatrix.needsUpdate = true;
+      flameInnerRef.current.instanceMatrix.needsUpdate = true;
+    }
   }, [stagedProps, onCandleTipsReady]);
 
   // Populate fairy light bulbs along the bamboo arch & balloon colors
@@ -328,16 +340,18 @@ export function PartyStage({ celebration, onCandleTipsReady }: PartyStageProps) 
     // Flickering birthday candle flames synchronized with celebration.flameScale
     const tips = candleTipsRef.current;
     const flameScale = celebration.getSnapshot().flameScale;
-    if (flameOuterRef.current && flameInnerRef.current && tips.length > 0) {
-      for (let i = 0; i < tips.length; i++) {
-        const tip = tips[i];
-        if (flameScale <= 0.005) {
-          _dummy.position.set(0, -10, 0);
+    if (flameOuterRef.current && flameInnerRef.current) {
+      const activeCount = Math.min(tips.length, 12);
+      for (let i = 0; i < 12; i++) {
+        if (i >= activeCount || flameScale <= 0.005) {
+          _dummy.position.set(0, -30, 0);
+          _dummy.rotation.set(0, 0, 0);
           _dummy.scale.setScalar(0.0001);
           _dummy.updateMatrix();
           flameOuterRef.current.setMatrixAt(i, _dummy.matrix);
           flameInnerRef.current.setMatrixAt(i, _dummy.matrix);
         } else {
+          const tip = tips[i];
           const flick = 0.88 + Math.sin(t * 12.5 + i * 2.1) * 0.12 + Math.sin(t * 21.0 + i) * 0.06;
           const swayX = Math.sin(t * 9.0 + i * 1.7) * 0.004;
           _dummy.position.set(tip.x + swayX, tip.y + 0.02 * flameScale, tip.z);

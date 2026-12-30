@@ -23,11 +23,20 @@ const CLOUD_SPECS: readonly CloudSpec[] = [
   { pos: [32, 20, 82], scale: 1.35, speed: 0.3 },
 ];
 
+const CLOUD_PUFFS: readonly { ox: number; oy: number; oz: number; sx: number; sy: number; sz: number }[] = [
+  { ox: 0, oy: 0.5, oz: 0, sx: 4.76, sy: 2.89, sz: 3.06 },
+  { ox: -3.3, oy: -0.3, oz: 0.3, sx: 3.1, sy: 1.94, sz: 2.3 },
+  { ox: 3.5, oy: -0.2, oz: -0.2, sx: 3.48, sy: 2.18, sz: 2.46 },
+  { ox: 1.1, oy: 1.4, oz: 0.1, sx: 2.2, sy: 1.72, sz: 1.76 },
+];
+
 const SAILBOATS: readonly { x: number; z: number; rotY: number; phase: number; scale: number }[] = [
   { x: -16.5, z: -48, rotY: 0.35, phase: 0.2, scale: 1.0 },
   { x: 24.0, z: -56, rotY: -0.45, phase: 1.8, scale: 1.15 },
   { x: -34.0, z: -64, rotY: 0.65, phase: 3.4, scale: 0.9 },
 ];
+
+const _dummy = new THREE.Object3D();
 
 export function SkyAndOcean() {
   const skyMat = useMemo(() => createCoastalSkyMaterial(), []);
@@ -53,7 +62,8 @@ export function SkyAndOcean() {
     [],
   );
 
-  const cloudRefs = useRef<(THREE.Group | null)[]>([]);
+  // Batched all 32 cloud puffs into 1 InstancedMesh (cuts 31 draw calls!)
+  const cloudsInstRef = useRef<THREE.InstancedMesh>(null);
   const boatRefs = useRef<(THREE.Group | null)[]>([]);
 
   useEffect(() => {
@@ -71,13 +81,26 @@ export function SkyAndOcean() {
     const t = clock.elapsedTime;
     oceanMat.uniforms.uTime.value = t % 628.3185;
 
-    for (let i = 0; i < CLOUD_SPECS.length; i++) {
-      const grp = cloudRefs.current[i];
-      if (!grp) continue;
-      const spec = CLOUD_SPECS[i];
-      const drift = Math.sin(t * 0.045 * spec.speed + i * 1.3) * 5.5;
-      grp.position.x = spec.pos[0] + drift;
-      grp.position.y = spec.pos[1] + Math.sin(t * 0.35 + i) * 0.35;
+    if (cloudsInstRef.current) {
+      let idx = 0;
+      for (let i = 0; i < CLOUD_SPECS.length; i++) {
+        const spec = CLOUD_SPECS[i];
+        const driftX = spec.pos[0] + Math.sin(t * 0.045 * spec.speed + i * 1.3) * 5.5;
+        const driftY = spec.pos[1] + Math.sin(t * 0.35 + i) * 0.35;
+        for (let p = 0; p < CLOUD_PUFFS.length; p++) {
+          const pf = CLOUD_PUFFS[p];
+          _dummy.position.set(
+            driftX + pf.ox * spec.scale,
+            driftY + pf.oy * spec.scale,
+            spec.pos[2] + pf.oz * spec.scale,
+          );
+          _dummy.rotation.set(0, 0, 0);
+          _dummy.scale.set(pf.sx * spec.scale, pf.sy * spec.scale, pf.sz * spec.scale);
+          _dummy.updateMatrix();
+          cloudsInstRef.current.setMatrixAt(idx++, _dummy.matrix);
+        }
+      }
+      cloudsInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
     for (let i = 0; i < SAILBOATS.length; i++) {
@@ -106,40 +129,24 @@ export function SkyAndOcean() {
         <circleGeometry args={[165, 72]} />
       </mesh>
 
-      {/* Fluffy stylized anime cumulus cloud clusters */}
-      {CLOUD_SPECS.map((c, idx) => (
-        <group
-          key={idx}
-          ref={(el) => {
-            cloudRefs.current[idx] = el;
-          }}
-          position={c.pos}
-          scale={c.scale}
-        >
-          <mesh material={cloudMat} position={[0, 0.5, 0]} scale={[1.4, 0.85, 0.9]}>
-            <sphereGeometry args={[3.4, 12, 10]} />
-          </mesh>
-          <mesh material={cloudMat} position={[-3.3, -0.3, 0.3]} scale={[1.15, 0.72, 0.85]}>
-            <sphereGeometry args={[2.7, 10, 8]} />
-          </mesh>
-          <mesh material={cloudMat} position={[3.5, -0.2, -0.2]} scale={[1.2, 0.75, 0.85]}>
-            <sphereGeometry args={[2.9, 10, 8]} />
-          </mesh>
-          <mesh material={cloudMat} position={[1.1, 1.4, 0.1]} scale={[1.0, 0.78, 0.8]}>
-            <sphereGeometry args={[2.2, 10, 8]} />
-          </mesh>
-        </group>
-      ))}
+      {/* All 32 fluffy cumulus cloud puffs in 1 single InstancedMesh draw call */}
+      <instancedMesh
+        ref={cloudsInstRef}
+        args={[undefined, cloudMat, CLOUD_SPECS.length * CLOUD_PUFFS.length]}
+        frustumCulled={false}
+      >
+        <sphereGeometry args={[1, 10, 8]} />
+      </instancedMesh>
 
       {/* Distant soft-green coastal hills/headlands framing far horizon */}
       <mesh material={headlandMat} position={[-56, -0.8, -76]} scale={[2.6, 0.55, 1.1]}>
-        <sphereGeometry args={[10, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
+        <sphereGeometry args={[10, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
       </mesh>
       <mesh material={headlandMat} position={[-38, -0.9, -86]} scale={[1.8, 0.38, 0.9]}>
-        <sphereGeometry args={[9, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
+        <sphereGeometry args={[9, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
       </mesh>
       <mesh material={headlandMat} position={[62, -0.8, -74]} scale={[2.5, 0.52, 1.0]}>
-        <sphereGeometry args={[10, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
+        <sphereGeometry args={[10, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
       </mesh>
 
       {/* Cute distant white sailboats gently bobbing on the sea */}
