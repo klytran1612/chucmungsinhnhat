@@ -78,8 +78,8 @@ function createInvertedHullOutlineMaterial(thickness: number, colorHex: string):
          uniform float uOutlineWidth;`,
       )
       .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
+        '#include <skinning_vertex>',
+        `#include <skinning_vertex>
          transformed += normalize(objectNormal) * uOutlineWidth;`,
       );
   };

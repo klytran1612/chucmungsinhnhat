@@ -106,7 +106,7 @@ function createCobblestoneTexture(): THREE.CanvasTexture {
  * Builds the 360-degree radial coastal beach sand mesh whose vertex height matches
  * getGroundHeight(x, z) identically from plaza rim down into shallow water.
  */
-function createSandyBeachGeometry(): THREE.BufferGeometry {
+export function createSandyBeachGeometry(): THREE.BufferGeometry {
   const segsR = 24;
   const segsT = 64;
   const innerR = WORLD_LAYOUT.plazaRadius - 0.35;
@@ -152,7 +152,8 @@ function createSandyBeachGeometry(): THREE.BufferGeometry {
       const b = a + 1;
       const c = (ir + 1) * rowLen + it;
       const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      // Counter-clockwise from above so vertex normals face +Y upward (FrontSide visible!)
+      indices.push(a, b, c, b, d, c);
     }
   }
 

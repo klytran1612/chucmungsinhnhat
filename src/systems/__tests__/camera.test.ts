@@ -70,4 +70,31 @@ describe('spring-arm third-person camera & portrait framing', () => {
     const floorY = getGroundHeight(camPos.x, camPos.z);
     expect(camPos.y).toBeGreaterThanOrEqual(floorY + 0.44);
   });
+
+  it('Important #4: eases lookLift smoothly (no 0.52m teleport) and syncs targetPitch/targetDist on user cancel', () => {
+    const aspect = 16 / 9;
+    const rig = createCameraRigState(aspect, 0, 0, 2.8);
+    const camA = { x: 0, y: 0, z: 0 };
+    const lookA = { x: 0, y: 0, z: 0 };
+    const camB = { x: 0, y: 0, z: 0 };
+    const lookB = { x: 0, y: 0, z: 0 };
+
+    stepCameraRig(rig, 0.016, 0, 0, 2.8, aspect, camA, lookA);
+    triggerCelebrationCameraAssist(rig, aspect);
+    // First frame after triggering assist must NOT jump +0.52m instantaneously!
+    stepCameraRig(rig, 0.016, 0, 0, 2.8, aspect, camB, lookB);
+    expect(Math.abs(lookB.y - lookA.y)).toBeLessThan(0.12);
+
+    // Advance a bit mid-assist, then user grabs camera -> targetPitch must sync to current pitch (no lurch to 0.10!)
+    for (let i = 0; i < 6; i++) {
+      stepCameraRig(rig, 0.016, 0, 0, 2.8, aspect, camB, lookB);
+    }
+    const pitchBeforeCancel = rig.pitch;
+    inputState.userTouchedCamera = true;
+    inputState.pendingYawDelta = 0.05;
+    stepCameraRig(rig, 0.016, 0, 0, 2.8, aspect, camB, lookB);
+    expect(Math.abs(rig.targetPitch - pitchBeforeCancel)).toBeLessThan(0.015);
+    inputState.pendingYawDelta = 0;
+    inputState.userTouchedCamera = false;
+  });
 });

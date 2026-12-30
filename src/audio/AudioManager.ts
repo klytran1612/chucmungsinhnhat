@@ -199,7 +199,8 @@ export class AudioManager {
   }
 
   async init(): Promise<void> {
-    if (this.disposed) return;
+    // Allow clean re-initialization across React StrictMode mount -> cleanup -> remount cycles
+    this.disposed = false;
     const el = this.ensureAudioElement();
     if (this.isMuted || this.isHidden) {
       this.isPlaying = false;
@@ -209,6 +210,13 @@ export class AudioManager {
 
     try {
       await el.play();
+      // Guard against mute, tab hide, or dispose happening while play() was buffering
+      if (this.disposed || this.isMuted || this.isHidden) {
+        el.pause();
+        this.isPlaying = false;
+        this.emit();
+        return;
+      }
       this.isPlaying = true;
       this.needsUnlock = false;
       this.startMusicFadeIn();
@@ -234,6 +242,12 @@ export class AudioManager {
     if (!this.isPlaying || this.needsUnlock || el.paused) {
       try {
         await el.play();
+        if (this.disposed || this.isMuted || this.isHidden) {
+          el.pause();
+          this.isPlaying = false;
+          this.emit();
+          return;
+        }
         this.isPlaying = true;
         this.needsUnlock = false;
         this.startMusicFadeIn();
@@ -442,15 +456,23 @@ export class AudioManager {
 
   dispose(): void {
     this.disposed = true;
+    this.isPlaying = false;
     if (this.fadeRafId && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.fadeRafId);
+      this.fadeRafId = 0;
     }
     if (this.audioEl) {
       this.audioEl.pause();
     }
-    if (this.ctx && this.ctx.state !== 'closed') {
-      this.ctx.close().catch(() => {});
+    if (this.ctx) {
+      if (this.ctx.state !== 'closed') {
+        this.ctx.close().catch(() => {});
+      }
+      this.ctx = null;
+      this.masterSfxGain = null;
+      this.sparkBedGain = null;
+      this.noiseBuffer = null;
     }
-    this.listeners.clear();
+    // Keep listeners intact so React StrictMode remounts preserve useSyncExternalStore subscriptions
   }
 }

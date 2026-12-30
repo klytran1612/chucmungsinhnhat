@@ -158,7 +158,7 @@ export function AmbientParticles({ dustEmitterRef, particleScale = 1 }: AmbientP
 
     if (dustRef.current) {
       const pool = dustPoolRef.current;
-      let anyAlive = false;
+      let dirty = false;
       for (let i = 0; i < pool.length; i++) {
         const d = pool[i];
         if (!d.active) continue;
@@ -169,9 +169,10 @@ export function AmbientParticles({ dustEmitterRef, particleScale = 1 }: AmbientP
           _dummy.scale.setScalar(0.0001);
           _dummy.updateMatrix();
           dustRef.current.setMatrixAt(i, _dummy.matrix);
+          dirty = true;
           continue;
         }
-        anyAlive = true;
+        dirty = true;
         d.x += d.vx * dt;
         d.y += d.vy * dt;
         d.z += d.vz * dt;
@@ -185,7 +186,7 @@ export function AmbientParticles({ dustEmitterRef, particleScale = 1 }: AmbientP
         _dummy.updateMatrix();
         dustRef.current.setMatrixAt(i, _dummy.matrix);
       }
-      if (anyAlive) {
+      if (dirty) {
         dustRef.current.instanceMatrix.needsUpdate = true;
       }
     }

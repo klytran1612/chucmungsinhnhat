@@ -132,4 +132,68 @@ describe('AudioManager autoplay resilience, mute state & visibility lifecycle (R
     rafSpy.mockRestore();
     perfSpy.mockRestore();
   });
+
+  it('Critical #3a: survives React StrictMode mount -> dispose -> remount cleanly without staying dead', async () => {
+    const mockEl = createMockAudioElement(false);
+    const mgr = new AudioManager('/happybirthdaymusic.mp3', {
+      createAudio: () => mockEl,
+      createAudioContext: () => null,
+    });
+    const listener = vi.fn();
+    mgr.subscribe(listener);
+
+    await mgr.init();
+    expect(mgr.getStatus().isPlaying).toBe(true);
+
+    // StrictMode unmount cleanup
+    mgr.dispose();
+    expect(mockEl.paused).toBe(true);
+
+    // StrictMode remount must re-activate cleanly AND keep existing listener working
+    await mgr.init();
+    expect(mgr.getStatus().isPlaying).toBe(true);
+    mgr.toggleMute();
+    expect(mgr.getStatus().isMuted).toBe(true);
+    expect(listener).toHaveBeenCalled();
+    mgr.dispose();
+  });
+
+  it('Critical #3b: aborts playback cleanly if user mutes or hides tab while play() is still pending', async () => {
+    let resolvePlay!: () => void;
+    const pendingEl: AudioElementLike & { pauseCalls: number } = {
+      loop: false,
+      preload: '',
+      volume: 1,
+      muted: false,
+      paused: true,
+      pauseCalls: 0,
+      play() {
+        return new Promise<void>((res) => {
+          resolvePlay = () => {
+            this.paused = false;
+            res();
+          };
+        });
+      },
+      pause() {
+        this.pauseCalls++;
+        this.paused = true;
+      },
+    };
+
+    const mgr = new AudioManager('/happybirthdaymusic.mp3', {
+      createAudio: () => pendingEl,
+      createAudioContext: () => null,
+    });
+
+    const initPromise = mgr.init();
+    // User backgrounds the tab BEFORE play() finishes buffering
+    void mgr.handleVisibilityChange(true);
+    resolvePlay();
+    await initPromise;
+
+    expect(pendingEl.paused).toBe(true);
+    expect(mgr.getStatus().isPlaying).toBe(false);
+    mgr.dispose();
+  });
 });

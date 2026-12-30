@@ -64,7 +64,10 @@ export function BeachBirthdayScene({
     for (let i = 0; i < snap.fountainIntensities.length; i++) {
       if (snap.fountainIntensities[i] > maxSpark) maxSpark = snap.fountainIntensities[i];
     }
-    if (Math.abs(maxSpark - lastSparkAudioRef.current) > 0.04) {
+    if (
+      (maxSpark === 0 && lastSparkAudioRef.current !== 0) ||
+      Math.abs(maxSpark - lastSparkAudioRef.current) > 0.04
+    ) {
       lastSparkAudioRef.current = maxSpark;
       audioManager.setColdSparkIntensity(maxSpark);
     }

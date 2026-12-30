@@ -68,9 +68,11 @@ function resolveCircleVsBox(
   box: BoxCollider,
 ): void {
   const rot = box.rotY ?? 0;
-  const cosR = Math.cos(-rot);
-  const sinR = Math.sin(-rot);
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
 
+  // Three.js +Y rotation maps local (lx, lz) -> world (lx*cos + lz*sin, -lx*sin + lz*cos)
+  // Inverse (world -> local) applies -rot: (dx*cos - dz*sin, dx*sin + dz*cos)
   const dx = pos.x - box.x;
   const dz = pos.z - box.z;
   const lx = dx * cosR - dz * sinR;
@@ -102,11 +104,9 @@ function resolveCircleVsBox(
     }
   }
 
-  // Rotate push vector back to world XZ
-  const wCos = Math.cos(rot);
-  const wSin = Math.sin(rot);
-  pos.x += pushLx * wCos - pushLz * wSin;
-  pos.z += pushLx * wSin + pushLz * wCos;
+  // Rotate push vector back from local -> world (+rot)
+  pos.x += pushLx * cosR + pushLz * sinR;
+  pos.z += -pushLx * sinR + pushLz * cosR;
 }
 
 /**
@@ -188,8 +188,8 @@ export function computeCameraObstructionDist(
         }
       } else {
         const rot = col.rotY ?? 0;
-        const cosR = Math.cos(-rot);
-        const sinR = Math.sin(-rot);
+        const cosR = Math.cos(rot);
+        const sinR = Math.sin(rot);
         const rx = (sx - col.x) * cosR - (sz - col.z) * sinR;
         const rz = (sx - col.x) * sinR + (sz - col.z) * cosR;
         if (Math.abs(rx) < col.halfW + 0.22 && Math.abs(rz) < col.halfD + 0.22) {

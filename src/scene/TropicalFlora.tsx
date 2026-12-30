@@ -40,7 +40,7 @@ function createPalmFrondGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function createPalmTrunkGeometry(): THREE.BufferGeometry {
+export function createPalmTrunkGeometry(): THREE.BufferGeometry {
   const segsY = 12;
   const segsR = 9;
   const h = 5.6;
@@ -75,6 +75,29 @@ function createPalmTrunkGeometry(): THREE.BufferGeometry {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
+}
+
+const PALM_LOCAL_CROWN_X = Math.sin(Math.PI * 0.65) * 0.65;
+const PALM_LOCAL_CROWN_Y = 5.55;
+
+/**
+ * Computes Three.js Y-rotation so local +X (the trunk's lean direction) curves cleanly inward toward (0, 0).
+ */
+export function computePalmTrunkRotationY(px: number, pz: number): number {
+  return Math.atan2(pz, -px);
+}
+
+/**
+ * Computes exact world-space palm crown anchor matching the curved trunk tip under Three.js Ry(rotY).
+ */
+export function computePalmCrownWorldPos(px: number, py: number, pz: number, scale: number): THREE.Vector3 {
+  const rotY = computePalmTrunkRotationY(px, pz);
+  const offset = PALM_LOCAL_CROWN_X * scale;
+  return new THREE.Vector3(
+    px + offset * Math.cos(rotY),
+    py + PALM_LOCAL_CROWN_Y * scale,
+    pz - offset * Math.sin(rotY),
+  );
 }
 
 function createHibiscusGeometry(): THREE.BufferGeometry {
@@ -181,18 +204,18 @@ export function TropicalFlora() {
     WORLD_LAYOUT.palmPositions.forEach(([px, pz, lean], idx) => {
       const py = getGroundHeight(px, pz) - 0.1;
       const scale = 0.92 + (idx % 3) * 0.11;
-      const dirToCenter = Math.atan2(-px, -pz);
+      const rotY = computePalmTrunkRotationY(px, pz);
       dummy.position.set(px, py, pz);
-      dummy.rotation.set(0, -dirToCenter, 0);
+      dummy.rotation.set(0, rotY, 0);
       dummy.scale.setScalar(scale);
       dummy.updateMatrix();
       trunks.push(dummy.matrix.clone());
 
-      // Crown tip matches createPalmTrunkGeometry top at (0.65 * sin(0.65*pi) ~= 0.58, 5.6, 0) rotated inward
-      const crownLocalX = Math.sin(Math.PI * 0.65) * 0.65 * scale;
-      const crownX = px + Math.cos(-dirToCenter) * crownLocalX;
-      const crownZ = pz + Math.sin(-dirToCenter) * crownLocalX;
-      const crownY = py + 5.55 * scale;
+      // Exact world-space crown tip locked cleanly onto the curved trunk top!
+      const crownPos = computePalmCrownWorldPos(px, py, pz, scale);
+      const crownX = crownPos.x;
+      const crownY = crownPos.y;
+      const crownZ = crownPos.z;
 
       const frondCount = 9;
       for (let f = 0; f < frondCount; f++) {

@@ -119,6 +119,7 @@ export function FireworksShow({
           float alpha = clamp((core * 1.0 + ring * 0.92) * vAlpha, 0.0, 1.0);
 
           gl_FragColor = vec4(col, alpha);
+          #include <colorspace_fragment>
         }
       `,
     });

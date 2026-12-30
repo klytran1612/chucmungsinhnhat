@@ -138,6 +138,7 @@ export function ColdSparkFountains({
                 vec3 col = mix(uColor * 1.2, vec3(1.0, 0.99, 0.96), core * 0.86);
 
                 gl_FragColor = vec4(col, alpha);
+                #include <colorspace_fragment>
               }
             `,
           }),
@@ -145,9 +146,11 @@ export function ColdSparkFountains({
     [machines],
   );
 
-  // Pre-allocated spark particle pool (zero GC in useFrame)
+  // Pre-allocated spark particle pool & dt-independent spawn accumulators (zero GC in useFrame)
   const poolRef = useRef<SparkParticle[]>([]);
   const spawnCursorRef = useRef(0);
+  const spawnAccumRef = useRef<number[]>(new Array(8).fill(0));
+  const hadLiveSparksRef = useRef(false);
   const machineColors = useMemo(() => machines.map((m) => new THREE.Color(m.color)), [machines]);
 
   useEffect(() => {
@@ -236,7 +239,10 @@ export function ColdSparkFountains({
 
       if (intensity > 0.05 && pool.length > 0) {
         const mPos = machines[mIdx].pos;
-        const spawnCount = Math.max(1, Math.round(intensity * 3.2 * particleScale));
+        // dt-based spawn accumulator (~140 sparks/sec per active fountain) so 60Hz & 120Hz look identical
+        spawnAccumRef.current[mIdx] += dt * intensity * 140 * Math.max(0.5, particleScale);
+        const spawnCount = Math.min(8, Math.floor(spawnAccumRef.current[mIdx]));
+        spawnAccumRef.current[mIdx] -= spawnCount;
         for (let s = 0; s < spawnCount; s++) {
           const p = pool[spawnCursorRef.current];
           spawnCursorRef.current = (spawnCursorRef.current + 1) % pool.length;
@@ -253,21 +259,23 @@ export function ColdSparkFountains({
           p.maxAge = 0.48 + Math.random() * 0.38;
           p.active = true;
         }
+      } else {
+        spawnAccumRef.current[mIdx] = 0;
       }
     }
 
-    // 2. Step pooled glittering spark streaks
+    // 2. Skip 480-slot matrix loop completely when idle (saves mobile CPU/battery!)
     if (!sparkRef.current) return;
+    if (!anyActive && !hadLiveSparksRef.current) {
+      sparkRef.current.visible = false;
+      return;
+    }
+
     let aliveCount = 0;
+    let dirty = false;
     for (let i = 0; i < pool.length; i++) {
       const p = pool[i];
-      if (!p.active) {
-        _dummy.position.set(0, -20, 0);
-        _dummy.scale.setScalar(0.0001);
-        _dummy.updateMatrix();
-        sparkRef.current.setMatrixAt(i, _dummy.matrix);
-        continue;
-      }
+      if (!p.active) continue;
 
       p.age += dt;
       if (p.age >= p.maxAge || p.y < 0.04) {
@@ -276,10 +284,12 @@ export function ColdSparkFountains({
         _dummy.scale.setScalar(0.0001);
         _dummy.updateMatrix();
         sparkRef.current.setMatrixAt(i, _dummy.matrix);
+        dirty = true;
         continue;
       }
 
       aliveCount++;
+      dirty = true;
       p.vy -= 8.8 * dt;
       p.vx *= 1 - dt * 1.1;
       p.vz *= 1 - dt * 1.1;
@@ -304,8 +314,9 @@ export function ColdSparkFountains({
       sparkRef.current.setColorAt(i, _col);
     }
 
+    hadLiveSparksRef.current = aliveCount > 0;
     sparkRef.current.visible = anyActive || aliveCount > 0;
-    if (sparkRef.current.visible) {
+    if (dirty) {
       sparkRef.current.instanceMatrix.needsUpdate = true;
       if (sparkRef.current.instanceColor) sparkRef.current.instanceColor.needsUpdate = true;
     }

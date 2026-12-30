@@ -92,6 +92,18 @@ export function App() {
 
     const onBlur = () => {
       for (const k of Object.keys(inputState.keys)) inputState.keys[k] = false;
+      activePointersRef.current.clear();
+      prevPinchDistRef.current = null;
+      inputState.orbitDragging = false;
+      inputState.joyX = 0;
+      inputState.joyY = 0;
+    };
+
+    // Reliable iOS Safari / Zalo WKWebView audio unlock on touchend/click gesture completion
+    const onGestureUnlock = () => {
+      if (audioManager.getStatus().needsUnlock) {
+        void audioManager.unlock();
+      }
     };
 
     const onVisibility = () => {
@@ -109,6 +121,8 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
+    window.addEventListener('touchend', onGestureUnlock, { passive: true, capture: true });
+    window.addEventListener('click', onGestureUnlock, { passive: true, capture: true });
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onPageShow);
@@ -117,6 +131,8 @@ export function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('touchend', onGestureUnlock, { capture: true });
+      window.removeEventListener('click', onGestureUnlock, { capture: true });
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
@@ -205,6 +221,9 @@ export function App() {
   };
 
   const endPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (audioManager.getStatus().needsUnlock) {
+      void audioManager.unlock();
+    }
     const pts = activePointersRef.current;
     pts.delete(e.pointerId);
     if (pts.size < 2) prevPinchDistRef.current = null;
@@ -230,6 +249,7 @@ export function App() {
         onPointerUp={endPointer}
         onPointerCancel={endPointer}
         onWheel={onWheel}
+        onContextMenu={(e) => e.preventDefault()}
       >
         <Canvas
           shadows

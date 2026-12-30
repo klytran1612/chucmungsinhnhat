@@ -20,6 +20,7 @@ export interface CameraRigState {
   followX: number;
   followY: number;
   followZ: number;
+  lookLift: number;
   assistActive: boolean;
   assistCancelledByUser: boolean;
 }
@@ -66,6 +67,7 @@ export function createCameraRigState(
     followX: spawnX,
     followY: spawnY,
     followZ: spawnZ,
+    lookLift: 0,
     assistActive: false,
     assistCancelledByUser: false,
   };
@@ -113,6 +115,9 @@ export function stepCameraRig(
 
   if (manualMoved) {
     if (rig.assistActive) {
+      // Sync targets to live angles before cancelling so user touch never lurches toward assist pose
+      rig.targetPitch = rig.pitch;
+      rig.targetDist = rig.dist;
       rig.assistActive = false;
       rig.assistCancelledByUser = true;
     }
@@ -159,10 +164,11 @@ export function stepCameraRig(
   rig.followY += (playerY - rig.followY) * followAlpha;
   rig.followZ += (playerZ - rig.followZ) * followAlpha;
 
-  // Look target slightly lifted during firework assist so sky bursts frame beautifully
-  const lookLift = rig.assistActive ? 0.52 : 0;
+  // Smoothly damp look-target lift during fireworks assist so there is zero vertical jump
+  const desiredLift = rig.assistActive ? 0.52 : 0;
+  rig.lookLift += (desiredLift - rig.lookLift) * (1 - Math.exp(-safeDt * 4.5));
   _targetScratch.x = rig.followX;
-  _targetScratch.y = rig.followY + defaults.targetOffsetY + lookLift;
+  _targetScratch.y = rig.followY + defaults.targetOffsetY + rig.lookLift;
   _targetScratch.z = rig.followZ + defaults.targetOffsetZ;
 
   const horiz = Math.cos(rig.pitch) * rig.dist;
