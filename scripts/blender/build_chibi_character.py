@@ -1,9 +1,12 @@
 import os
+import sys
 import math
 import numpy as np
 import bpy
 import bmesh
 from mathutils import Vector, Euler, Matrix
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import (
     clear_scene,
