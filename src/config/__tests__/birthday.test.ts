@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BIRTHDAY_INFO, PALETTE, WORLD_LAYOUT } from '../birthday';
+import { assetUrl, BIRTHDAY_INFO, PALETTE, WORLD_LAYOUT } from '../birthday';
 import { detectDeviceProfile } from '../performance';
 
 describe('birthday config & project invariants', () => {
@@ -31,9 +31,12 @@ describe('birthday config & project invariants', () => {
     expect(existsSync(resolve('legacy/index-garden.html'))).toBe(true);
   });
 
-  it('caps DPR safely for desktop vs mobile profiles', () => {
+  it('caps DPR safely for desktop vs mobile profiles and resolves relative GitHub Pages asset URLs', () => {
     const profile = detectDeviceProfile();
     expect(profile.maxDpr).toBeLessThanOrEqual(2);
     expect(profile.minDpr).toBeGreaterThanOrEqual(0.75);
+    expect(assetUrl('/khanhly.png')).toMatch(/khanhly\.png$/);
+    expect(assetUrl('/khanhly.png')).not.toMatch(/\/\//);
+    expect(assetUrl('models/chibi-khanhly.glb')).toMatch(/models\/chibi-khanhly\.glb$/);
   });
 });

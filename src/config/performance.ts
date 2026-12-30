@@ -43,8 +43,8 @@ export function detectDeviceProfile(win?: Window): DeviceProfile {
     tier = 'medium';
   }
 
-  const maxDpr = isMobile ? (tier === 'low' ? 1.25 : 1.5) : 2;
-  const minDpr = isMobile ? 0.85 : 1;
+  const maxDpr = isMobile ? (tier === 'low' ? 1.5 : 2) : 2;
+  const minDpr = isMobile ? 1 : 1;
   const shadowMapSize = tier === 'high' ? 2048 : 1024;
   const particleScale = tier === 'high' ? 1 : tier === 'medium' ? 0.72 : 0.55;
 

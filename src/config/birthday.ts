@@ -1,3 +1,12 @@
+/**
+ * Resolves a file in public/ safely across local dev, Vercel root, and GitHub Pages subpaths.
+ */
+export function assetUrl(relativePath: string): string {
+  const clean = relativePath.replace(/^\/+/, '');
+  const base = import.meta.env.BASE_URL || './';
+  return base.endsWith('/') ? `${base}${clean}` : `${base}/${clean}`;
+}
+
 export const BIRTHDAY_INFO = {
   honoree: 'Khánh Ly',
   dateText: '31/12/2026',

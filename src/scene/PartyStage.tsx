@@ -1,28 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BIRTHDAY_INFO, PALETTE, WORLD_LAYOUT } from '../config/birthday';
+import { assetUrl, BIRTHDAY_INFO, PALETTE, WORLD_LAYOUT } from '../config/birthday';
 import { createAnimeToonMaterial, convertHierarchyToAnimeToon } from '../shaders/toonMaterial';
 import type { CelebrationController } from '../systems/celebration';
 import { PhotoEaselDisplay } from './PhotoEaselDisplay';
 
-useGLTF.preload('/models/teddy-bears.glb', '/draco/');
-useGLTF.preload('/models/party-props.glb', '/draco/');
+const DRACO_PATH = assetUrl('draco/');
+const BEARS_GLB_URL = assetUrl('models/teddy-bears.glb');
+const PROPS_GLB_URL = assetUrl('models/party-props.glb');
 
-function createPinkBannerTexture(): THREE.CanvasTexture {
+useGLTF.preload(BEARS_GLB_URL, DRACO_PATH);
+useGLTF.preload(PROPS_GLB_URL, DRACO_PATH);
+
+function createPinkBannerTexture(maxAniso: number): THREE.CanvasTexture {
+  const scale = 2; // Ultra-HD 2048x640 supersampled banner text!
   const w = 1024;
   const h = 320;
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = w * scale;
+  c.height = h * scale;
   const ctx = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = maxAniso;
 
   const draw = () => {
     if (!ctx) return;
+    ctx.save();
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     // Warm pastel pink fabric banner background
@@ -81,6 +91,7 @@ function createPinkBannerTexture(): THREE.CanvasTexture {
     ctx.fillStyle = PALETTE.bannerCream;
     ctx.fillText(BIRTHDAY_INFO.bannerText, w / 2, 188);
     ctx.restore();
+    ctx.restore();
 
     tex.needsUpdate = true;
   };
@@ -128,8 +139,9 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _quat = new THREE.Quaternion();
 
 export function PartyStage({ celebration, onCandleTipsReady }: PartyStageProps) {
-  const bearsGltf = useGLTF('/models/teddy-bears.glb', '/draco/');
-  const propsGltf = useGLTF('/models/party-props.glb', '/draco/');
+  const { gl } = useThree();
+  const bearsGltf = useGLTF(BEARS_GLB_URL, DRACO_PATH);
+  const propsGltf = useGLTF(PROPS_GLB_URL, DRACO_PATH);
 
   const [easelAnchor, setEaselAnchor] = useState<THREE.Object3D | null>(null);
   const candleTipsRef = useRef<THREE.Vector3[]>([]);
@@ -177,7 +189,14 @@ export function PartyStage({ celebration, onCandleTipsReady }: PartyStageProps) 
   const flameInnerRef = useRef<THREE.InstancedMesh>(null);
   const cakeLightRef = useRef<THREE.PointLight>(null);
 
-  const bannerTex = useMemo(() => createPinkBannerTexture(), []);
+  const maxAniso = useMemo(() => {
+    try {
+      return Math.max(8, gl.capabilities.getMaxAnisotropy());
+    } catch {
+      return 16;
+    }
+  }, [gl]);
+  const bannerTex = useMemo(() => createPinkBannerTexture(maxAniso), [maxAniso]);
   const woodArchMat = useMemo(
     () => createAnimeToonMaterial({ color: PALETTE.woodMid, rimStrength: 0.14 }),
     [],
@@ -429,7 +448,7 @@ export function PartyStage({ celebration, onCandleTipsReady }: PartyStageProps) 
           castShadow
         >
           <planeGeometry args={[WORLD_LAYOUT.archWidth - 0.52, 1.06]} />
-          <meshBasicMaterial map={bannerTex} side={THREE.DoubleSide} toneMapped={false} />
+          <meshBasicMaterial map={bannerTex} side={THREE.DoubleSide} toneMapped={false} fog={false} />
         </mesh>
 
         {/* Warm Pastel-Gold Fairy Light Bulbs (1 draw call) */}

@@ -3,6 +3,7 @@ import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { assetUrl } from '../config/birthday';
 import { convertHierarchyToAnimeToon } from '../shaders/toonMaterial';
 import {
   clearCelebrationCameraAssist,
@@ -20,7 +21,10 @@ import {
 } from '../systems/movement';
 import { getGroundHeight } from '../systems/terrain';
 
-useGLTF.preload('/models/chibi-khanhly.glb', '/draco/');
+const CHIBI_GLB_URL = assetUrl('models/chibi-khanhly.glb');
+const DRACO_PATH = assetUrl('draco/');
+
+useGLTF.preload(CHIBI_GLB_URL, DRACO_PATH);
 
 function createBlobShadowTexture(): THREE.CanvasTexture {
   const size = 128;
@@ -56,7 +60,7 @@ export function ChibiPlayer({
   onTriggerCandleAction,
   onStepDust,
 }: ChibiPlayerProps) {
-  const { scene: gltfScene, animations } = useGLTF('/models/chibi-khanhly.glb', '/draco/');
+  const { scene: gltfScene, animations } = useGLTF(CHIBI_GLB_URL, DRACO_PATH);
   const { camera, size } = useThree();
 
   const characterScene = useMemo(() => {

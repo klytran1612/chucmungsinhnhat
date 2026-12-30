@@ -2,7 +2,7 @@ import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useM
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { AudioManager } from './audio/AudioManager';
-import { BIRTHDAY_INFO } from './config/birthday';
+import { assetUrl, BIRTHDAY_INFO } from './config/birthday';
 import { detectDeviceProfile } from './config/performance';
 import { BeachBirthdayScene } from './scene/BeachBirthdayScene';
 import { CelebrationController } from './systems/celebration';
@@ -42,7 +42,7 @@ class SceneErrorBoundary extends Component<
 export function App() {
   const profile = useMemo(() => detectDeviceProfile(), []);
   const celebration = useMemo(() => new CelebrationController(), []);
-  const audioManager = useMemo(() => new AudioManager(BIRTHDAY_INFO.musicUrl), []);
+  const audioManager = useMemo(() => new AudioManager(assetUrl(BIRTHDAY_INFO.musicUrl)), []);
   const [dpr, setDpr] = useState<[number, number]>([profile.minDpr, profile.maxDpr]);
 
   const statsRef = useRef<PerfStats>({
