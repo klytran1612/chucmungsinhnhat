@@ -1,0 +1,108 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AudioManager, type AudioElementLike } from '../AudioManager';
+
+function createMockAudioElement(rejectFirstPlay: boolean): AudioElementLike & {
+  playCalls: number;
+  pauseCalls: number;
+  setAllowPlay: (ok: boolean) => void;
+} {
+  let allowPlay = !rejectFirstPlay;
+  return {
+    loop: false,
+    preload: '',
+    volume: 1,
+    muted: false,
+    paused: true,
+    playCalls: 0,
+    pauseCalls: 0,
+    setAllowPlay(ok: boolean) {
+      allowPlay = ok;
+    },
+    async play() {
+      this.playCalls++;
+      if (!allowPlay) {
+        throw new Error('NotAllowedError: Autoplay blocked');
+      }
+      this.paused = false;
+    },
+    pause() {
+      this.pauseCalls++;
+      this.paused = true;
+    },
+  };
+}
+
+describe('AudioManager autoplay resilience, mute state & visibility lifecycle (Review Focus #5)', () => {
+  it('handles rejected autoplay silently, arms needsUnlock, and unlocks cleanly on first user gesture', async () => {
+    const mockEl = createMockAudioElement(true);
+    const mgr = new AudioManager('/happybirthdaymusic.mp3', {
+      createAudio: () => mockEl,
+      createAudioContext: () => null,
+    });
+
+    await mgr.init();
+    expect(mgr.getStatus().needsUnlock).toBe(true);
+    expect(mgr.getStatus().isPlaying).toBe(false);
+    expect(mgr.getStatus().isMuted).toBe(false);
+
+    // User taps anywhere on screen -> browser now permits play()
+    mockEl.setAllowPlay(true);
+    await mgr.unlock();
+    expect(mgr.getStatus().needsUnlock).toBe(false);
+    expect(mgr.getStatus().isPlaying).toBe(true);
+    mgr.dispose();
+  });
+
+  it('pauses on hidden tab and resumes on return, while preserving explicit user mute', async () => {
+    const mockEl = createMockAudioElement(false);
+    const mgr = new AudioManager('/happybirthdaymusic.mp3', {
+      createAudio: () => mockEl,
+      createAudioContext: () => null,
+    });
+
+    await mgr.init();
+    expect(mgr.getStatus().isPlaying).toBe(true);
+
+    // Tab backgrounded -> pauses cleanly
+    mgr.handleVisibilityChange(true);
+    expect(mockEl.paused).toBe(true);
+    expect(mgr.getStatus().isPlaying).toBe(false);
+
+    // Tab foregrounded -> resumes automatically because user did not mute
+    await mgr.handleVisibilityChange(false);
+    expect(mockEl.paused).toBe(false);
+    expect(mgr.getStatus().isPlaying).toBe(true);
+
+    // User explicitly mutes -> stays muted even after hiding and returning to tab!
+    mgr.toggleMute();
+    expect(mgr.getStatus().isMuted).toBe(true);
+    expect(mockEl.muted).toBe(true);
+
+    mgr.handleVisibilityChange(true);
+    await mgr.handleVisibilityChange(false);
+    expect(mgr.getStatus().isMuted).toBe(true);
+    expect(mgr.getStatus().isPlaying).toBe(false);
+    mgr.dispose();
+  });
+
+  it('safely executes procedural SFX calls as no-ops when muted or without AudioContext', () => {
+    const mockEl = createMockAudioElement(false);
+    const onChange = vi.fn();
+    const mgr = new AudioManager('/happybirthdaymusic.mp3', {
+      createAudio: () => mockEl,
+      createAudioContext: () => null,
+    });
+    const unsub = mgr.subscribe(onChange);
+
+    expect(() => {
+      mgr.playCandleBlow();
+      mgr.setColdSparkIntensity(0.9);
+      mgr.playFireworkLaunch();
+      mgr.playFireworkBurst('heart');
+      mgr.playRelightChime();
+    }).not.toThrow();
+
+    unsub();
+    mgr.dispose();
+  });
+});
